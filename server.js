@@ -1,9 +1,8 @@
 const http = require("http"), fs = require("fs"), path = require("path");
 const { WebSocketServer } = require("ws");
 const PORT = process.env.PORT || 3000;
-const CODE = process.env.ACCESS_CODE || "";     // unit access code (optional but recommended)
 const ADMIN = process.env.ADMIN_TOKEN || "";    // password for /admin/reports
-const INDEX = fs.readFileSync(path.join(__dirname, "index.html"));
+const INDEX = fs.readFileSync(path.join(__dirname, "public", "index.html"));
 
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");
@@ -20,7 +19,7 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server, maxPayload: 2048 });
-const queues = { u18: [], adult: [] };   // under-18s are only ever matched with under-18s
+const queues = { adult: [] };            // 18+ only: everyone is matched from this one queue
 const bans = new Map();                  // ip -> banned until (ms)
 const animals = ["Falcon", "Eagle", "Cobra", "Tiger", "Hawk", "Wolf", "Viper", "Lion", "Panther", "Jaguar"];
 let nextId = 1;
@@ -53,9 +52,7 @@ wss.on("connection", (s, req) => {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (m.t === "join" && !s.ready) {
       if ((bans.get(s.ip) || 0) > Date.now()) return send(s, { t: "err", m: "You have been blocked after reports from other cadets." });
-      if (CODE && m.code !== CODE) return send(s, { t: "err", m: "Wrong access code. Ask your unit for the code." });
-      if (m.group !== "u18" && m.group !== "adult") return;
-      s.group = m.group;
+      s.group = "adult";   // the site is 18+ only, so everyone joins the adult queue
       s.name = "Cadet " + animals[Math.floor(Math.random() * animals.length)] + "-" + (10 + Math.floor(Math.random() * 90));
       s.ready = true; online(); match(s);
     } else if (!s.ready) { return; }

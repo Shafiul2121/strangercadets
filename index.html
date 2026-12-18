@@ -45,18 +45,12 @@ fieldset label,.ck{display:flex;gap:8px;align-items:center;margin:4px 0}
 </head>
 <body>
 <div id="app">
-  <header><b>Stranger Cadets</b><span id="online">BNCC</span></header>
+  <header><b>Stranger Cadets</b><span id="online">18+</span></header>
 
   <section id="gate">
     <h1>Meet a fellow cadet.</h1>
-    <p>Text chat with one random BNCC cadet. No signup. Bangla or English. বাংলা বা ইংরেজিতে লিখুন।</p>
-    <fieldset>
-      <legend>Your age group</legend>
-      <label><input type="radio" name="g" value="u18" checked> Under 18</label>
-      <label><input type="radio" name="g" value="adult"> 18 or older</label>
-    </fieldset>
-    <input id="code" placeholder="Access code from your unit" autocomplete="off">
-    <label class="ck"><input type="checkbox" id="ok"> I will be respectful and won’t share personal details.</label>
+    <p>Text chat with one random cadet. No signup. 18+ only. Bangla or English. বাংলা বা ইংরেজিতে লিখুন।</p>
+    <label class="ck"><input type="checkbox" id="ok"> I am 18 or older, and I will be respectful and won’t share personal details.</label>
     <button class="go" id="start" disabled>Start chatting / শুরু করুন</button>
     <div id="err"></div>
     <div class="rules"><b>Rules:</b> use your callsign, never your real name, school, address, phone number or photos. Be respectful. If someone makes you uncomfortable, press Report and tell a trusted teacher or ANO. Reports save the last messages for review.</div>
@@ -92,8 +86,7 @@ function setLive(on) {
 }
 function open() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host);
-  ws.onopen = () => ws.send(JSON.stringify({ t: "join", code: $("code").value.trim(),
-    group: document.querySelector("input[name=g]:checked").value }));
+  ws.onopen = () => ws.send(JSON.stringify({ t: "join" }));
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.t === "online") $("online").textContent = m.n + " online";

@@ -3,7 +3,7 @@ const { WebSocketServer } = require("ws");
 const PORT = process.env.PORT || 3000;
 const CODE = process.env.ACCESS_CODE || "";     // unit access code (optional but recommended)
 const ADMIN = process.env.ADMIN_TOKEN || "";    // password for /admin/reports
-const INDEX = fs.readFileSync(path.join(__dirname, "public", "index.html"));
+const INDEX = fs.readFileSync(path.join(__dirname, "index.html"));
 
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");

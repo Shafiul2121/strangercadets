@@ -2,7 +2,13 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const { WebSocketServer } = require("ws");
 const PORT = process.env.PORT || 3000;
 const ADMIN = process.env.ADMIN_TOKEN || "";    // password for /admin/reports
-const INDEX = fs.readFileSync(path.join(__dirname, "public", "index.html"));
+
+const rootIndex = path.join(__dirname, "index.html");
+const publicIndex = path.join(__dirname, "public", "index.html");
+const indexPath = fs.existsSync(rootIndex) ? rootIndex : publicIndex;
+const INDEX = fs.readFileSync(indexPath);
+
+const REPORTS_FILE = process.env.REPORTS_FILE || path.join(__dirname, "reports.jsonl");
 
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");
@@ -10,7 +16,10 @@ const server = http.createServer((req, res) => {
   if (u.pathname === "/admin/reports") {
     if (!ADMIN || u.searchParams.get("token") !== ADMIN) { res.writeHead(403); return res.end("Forbidden"); }
     let out = "[]";
-    try { out = "[" + fs.readFileSync("reports.jsonl", "utf8").trim().split("\n").filter(Boolean).join(",") + "]"; } catch (e) {}
+    try {
+      const lines = fs.readFileSync(REPORTS_FILE, "utf8").trim().split("\n").filter(Boolean);
+      out = "[" + lines.join(",") + "]";
+    } catch (e) {}
     res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
     return res.end(out);
   }
@@ -37,6 +46,7 @@ function leave(s) {
 }
 function match(s) {
   const q = queues[s.group];
+  if (!q) return;
   const i = q.findIndex(o => o !== s && !s.blocked.has(o.id) && !o.blocked.has(s.id));
   if (i < 0) { if (!q.includes(s)) q.push(s); return send(s, { t: "wait" }); }
   const o = q.splice(i, 1)[0];
@@ -69,7 +79,7 @@ wss.on("connection", (s, req) => {
     else if (m.t === "block" && s.partner) { s.blocked.add(s.partner.id); leave(s); match(s); }
     else if (m.t === "report" && s.partner) {
       const o = s.partner;
-      fs.appendFile("reports.jsonl", JSON.stringify({ at: new Date().toISOString(), reporter: s.name, reported: o.name,
+      fs.appendFile(REPORTS_FILE, JSON.stringify({ at: new Date().toISOString(), reporter: s.name, reported: o.name,
         reportedIp: o.ip, group: s.group, reason: String(m.r || "").slice(0, 40), log: s.log.slice(-30) }) + "\n", () => {});
       if (++o.reports >= 3) { bans.set(o.ip, Date.now() + 864e5); send(o, { t: "err", m: "You have been blocked." }); o.close(); }
       s.blocked.add(o.id); leave(s); match(s);

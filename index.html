@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stranger Cadets</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f3b24">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--od:#2f3b24;--od2:#3f4e30;--khaki:#d8cba3;--paper:#f3efe2;--ink:#1d2416;--mute:#667058;--red:#b3261e;--flag:#006a4e;
+--f:"Hind Siliguri",system-ui,sans-serif;--d:"Saira Stencil One","Impact",sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.5 var(--f);display:flex;justify-content:center}
+#app{width:100%;max-width:600px;height:100%;display:flex;flex-direction:column;background:var(--paper)}
+header{background:var(--od);color:var(--khaki);padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--flag)}
+header b{font:22px var(--d);letter-spacing:.5px}header span{font-size:14px}
+button{font:inherit;border:2px solid var(--od);background:transparent;color:var(--od);border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){background:var(--khaki)}button:focus-visible,input:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+button.go{background:var(--od);color:var(--khaki)}button.go:hover:not(:disabled){background:var(--od2)}
+button:disabled{opacity:.45;cursor:default}
+#gate{padding:28px 20px;overflow-y:auto}
+#gate h1{font:34px/1.1 var(--d);margin:0 0 6px;color:var(--od)}
+#gate p{margin:4px 0 14px;color:var(--mute)}
+fieldset{border:2px solid var(--khaki);border-radius:8px;margin:0 0 14px;padding:10px 14px}
+legend{font-weight:600;padding:0 6px}
+fieldset label,.ck{display:flex;gap:8px;align-items:center;margin:4px 0}
+#code{width:100%;font:inherit;padding:10px;border:2px solid var(--khaki);border-radius:6px;background:#fff;margin-bottom:14px}
+#gate .go{width:100%;padding:12px;font-size:19px}
+#err{color:var(--red);font-weight:600;min-height:24px;margin-top:10px}
+.rules{font-size:14px;border-left:4px solid var(--flag);padding:6px 12px;margin-top:18px;background:#fff}
+#chat{flex:1;min-height:0;flex-direction:column;display:flex}
+#log{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:8px 12px;border-radius:8px;overflow-wrap:anywhere;white-space:pre-wrap}
+.me{align-self:flex-end;background:var(--od);color:var(--paper)}
+.them{align-self:flex-start;background:var(--khaki)}
+.sys{align-self:center;color:var(--mute);font-size:14px;text-align:center;max-width:95%}
+#tools{display:flex;gap:8px;padding:6px 16px}#tools button{padding:4px 10px;font-size:14px}
+#tools .rep{color:var(--red);border-color:var(--red)}
+#bar{display:flex;gap:8px;padding:8px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+#txt{flex:1;min-width:0;font:inherit;padding:10px 12px;border:2px solid var(--od);border-radius:6px;background:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><b>Stranger Cadets</b><span id="online">BNCC</span></header>
+
+  <section id="gate">
+    <h1>Meet a fellow cadet.</h1>
+    <p>Text chat with one random BNCC cadet. No signup. Bangla or English. বাংলা বা ইংরেজিতে লিখুন।</p>
+    <fieldset>
+      <legend>Your age group</legend>
+      <label><input type="radio" name="g" value="u18" checked> Under 18</label>
+      <label><input type="radio" name="g" value="adult"> 18 or older</label>
+    </fieldset>
+    <input id="code" placeholder="Access code from your unit" autocomplete="off">
+    <label class="ck"><input type="checkbox" id="ok"> I will be respectful and won’t share personal details.</label>
+    <button class="go" id="start" disabled>Start chatting / শুরু করুন</button>
+    <div id="err"></div>
+    <div class="rules"><b>Rules:</b> use your callsign, never your real name, school, address, phone number or photos. Be respectful. If someone makes you uncomfortable, press Report and tell a trusted teacher or ANO. Reports save the last messages for review.</div>
+  </section>
+
+  <section id="chat" hidden>
+    <div id="log" aria-live="polite"></div>
+    <div id="tools">
+      <button id="next">Next cadet</button>
+      <button id="block" disabled>Block</button>
+      <button id="rep" class="rep" disabled>Report</button>
+    </div>
+    <div id="bar">
+      <input id="txt" maxlength="500" placeholder="Type a message… / বার্তা লিখুন…" autocomplete="off" disabled>
+      <button class="go" id="send" disabled>Send</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws = null, live = false;
+
+function add(t, c) {
+  const d = document.createElement("div");
+  d.className = "m " + c; d.textContent = t;
+  $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
+}
+function setLive(on) {
+  live = on;
+  ["txt", "send", "block", "rep"].forEach(i => $(i).disabled = !on);
+  if (on) $("txt").focus();
+}
+function open() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host);
+  ws.onopen = () => ws.send(JSON.stringify({ t: "join", code: $("code").value.trim(),
+    group: document.querySelector("input[name=g]:checked").value }));
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === "online") $("online").textContent = m.n + " online";
+    else if (m.t === "wait") { $("gate").hidden = true; $("chat").hidden = false; $("log").textContent = ""; setLive(false); add("Waiting for another cadet to fall in…", "sys"); }
+    else if (m.t === "matched") { $("gate").hidden = true; $("chat").hidden = false; $("log").textContent = ""; add("You are " + m.me + ". Connected to " + m.them + ". Say hello!", "sys"); setLive(true); }
+    else if (m.t === "msg") add(m.x, "them");
+    else if (m.t === "left") { setLive(false); add("The other cadet left. Press “Next cadet” to continue.", "sys"); }
+    else if (m.t === "sys") add(m.m, "sys");
+    else if (m.t === "err") { $("err").textContent = m.m; ws.close(); }
+  };
+  ws.onclose = () => { if (!$("chat").hidden) { setLive(false); add("Disconnected. Reload the page to reconnect.", "sys"); } };
+}
+const tx = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+function reset() { $("log").textContent = ""; setLive(false); add("Looking for another cadet…", "sys"); }
+
+$("ok").onchange = () => { $("start").disabled = !$("ok").checked; };
+$("start").onclick = () => { $("err").textContent = ""; open(); };
+$("next").onclick = () => { reset(); tx({ t: "next" }); };
+$("block").onclick = () => { reset(); tx({ t: "block" }); };
+$("rep").onclick = () => {
+  if (!confirm("Report this cadet? The last messages will be sent to the moderators.")) return;
+  reset(); tx({ t: "report", r: "report" });
+};
+function send() {
+  const x = $("txt").value.trim();
+  if (!x || !live) return;
+  tx({ t: "msg", x }); add(x, "me"); $("txt").value = "";
+}
+$("send").onclick = send;
+$("txt").onkeydown = e => { if (e.key === "Enter") send(); };
+</script>
+</body>
+</html>

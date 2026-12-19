@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stranger Cadets</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#2f3b24">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3efe2;--bg2:#e3dcc3;--card:#fff;--ink:#1d2416;--mute:#667058;--line:#d8cba3;--hd:#2f3b24;--pri:#2f3b24;--onpri:#f3efe2;--flag:#006a4e;--red:#b3261e;--me:#2f3b24;--meink:#f3efe2;--them:#fff;--themink:#1d2416;
+--f:"Hind Siliguri",system-ui,sans-serif;--d:"Saira Stencil One","Impact",sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#141a10;--bg2:#0b0e08;--card:#1d2616;--ink:#ece8d8;--mute:#9aa58a;--line:#3a4730;--hd:#0f140b;--pri:#d8cba3;--onpri:#1d2416;--flag:#2fb58c;--red:#ff8a80;--me:#46573a;--meink:#f3efe2;--them:#26311d;--themink:#ece8d8}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg2);color:var(--ink);font:17px/1.5 var(--f)}
+#app{width:100%;max-width:640px;height:var(--vh,100dvh);margin:0 auto;display:flex;flex-direction:column;background:var(--bg);box-shadow:0 0 40px rgba(0,0,0,.18)}
+header{background:var(--hd);color:#d8cba3;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--flag)}
+header b{font:23px var(--d);letter-spacing:.5px}
+#online{font-size:13px;background:rgba(255,255,255,.12);padding:3px 11px;border-radius:999px}
+button{font:inherit;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer;transition:transform .08s,filter .15s}
+button:hover:not(:disabled){filter:brightness(.95)}button:active:not(:disabled){transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+button.go{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+button.rep{color:var(--red);border-color:var(--red);background:transparent}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+#gate{flex:1;overflow-y:auto;padding:36px 22px 24px}
+#gate h1{font:38px/1.1 var(--d);margin:0 0 10px;color:var(--pri)}
+.sub{margin:0 0 24px;color:var(--mute)}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;cursor:pointer}
+.ck input{width:20px;height:20px;margin-top:4px;accent-color:var(--flag);flex:none}
+#start{width:100%;padding:14px;font-size:19px;border-radius:14px}
+#err{color:var(--red);font-weight:600;min-height:26px;margin-top:12px}
+.rules{font-size:14px;color:var(--mute);border-left:4px solid var(--flag);padding:9px 14px;margin-top:20px;background:var(--card);border-radius:0 10px 10px 0}
+#chat{flex:1;min-height:0;display:flex;flex-direction:column}
+#status{display:flex;align-items:center;gap:8px;padding:8px 18px;font-size:14px;color:var(--mute);background:var(--card);border-bottom:1px solid var(--line)}
+#status i{width:9px;height:9px;border-radius:50%;background:#d9a400}
+#status[data-s=live] i{background:var(--flag)}
+#status[data-s=off] i{background:var(--red)}
+#status[data-s=wait] i{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+#log{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:7px}
+.m{max-width:80%;padding:9px 14px;border-radius:18px;overflow-wrap:anywhere;white-space:pre-wrap;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.m,#status i{animation:none}}
+.me{align-self:flex-end;background:var(--me);color:var(--meink);border-bottom-right-radius:5px}
+.them{align-self:flex-start;background:var(--them);color:var(--themink);border:1px solid var(--line);border-bottom-left-radius:5px}
+.sys{align-self:center;color:var(--mute);font-size:14px;text-align:center;max-width:92%;padding:4px 8px}
+#tools{display:flex;gap:8px;padding:8px 14px 0}
+#tools button{flex:1;padding:7px 10px;font-size:15px}
+#tools #next{flex:1.5}
+#bar{display:flex;gap:8px;padding:8px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+#txt{flex:1;min-width:0;font:inherit;padding:11px 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+#send{padding:0 22px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><b>Stranger Cadets</b><span id="online" hidden></span></header>
+
+  <section id="gate">
+    <h1>Meet someone new.</h1>
+    <p class="sub">Chat one-to-one with a random stranger. No signup. Bangla or English. বাংলা বা ইংরেজিতে লিখুন।</p>
+    <label class="ck"><input type="checkbox" id="ok"><span>I am 18 or older, and I will be respectful and won’t share personal details.</span></label>
+    <button class="go" id="start" disabled>Start chatting / শুরু করুন</button>
+    <div id="err" role="alert"></div>
+    <div class="rules"><b>Rules:</b> never share your real name, school, address, phone number or photos. Be respectful. If someone makes you uncomfortable, press Report. Reports save the last messages for review.</div>
+  </section>
+
+  <section id="chat" hidden>
+    <div id="status" data-s="wait"><i></i><span id="stxt">Connecting…</span></div>
+    <div id="log" aria-live="polite"></div>
+    <div id="tools">
+      <button type="button" id="next" class="go">Next stranger</button>
+      <button type="button" id="block" disabled>Block</button>
+      <button type="button" id="rep" class="rep" disabled>Report</button>
+    </div>
+    <form id="bar" autocomplete="off">
+      <input id="txt" maxlength="500" placeholder="Type a message… / বার্তা লিখুন…" enterkeyhint="send" autocomplete="off" autocorrect="off">
+      <button class="go" id="send" type="submit">Send</button>
+    </form>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws = null, live = false;
+
+function add(t, c) {
+  const d = document.createElement("div");
+  d.className = "m " + c; d.textContent = t;
+  $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
+}
+function status(s, text) { $("status").dataset.s = s; $("stxt").textContent = text; }
+function setLive(on) { live = on; $("block").disabled = $("rep").disabled = !on; }
+function show(chat) { $("gate").hidden = chat; $("chat").hidden = !chat; }
+const focusTxt = () => $("txt").focus({ preventScroll: true });
+function reset(msg) { $("log").textContent = ""; setLive(false); status("wait", "Looking for someone…"); add(msg || "Looking for someone new…", "sys"); }
+
+function open() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host);
+  ws.onopen = () => ws.send(JSON.stringify({ t: "join" }));
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === "online") { $("online").hidden = false; $("online").textContent = "● " + m.n + " online"; }
+    else if (m.t === "wait") { show(true); reset("Waiting for someone to join…"); }
+    else if (m.t === "matched") { show(true); $("log").textContent = ""; setLive(true); status("live", "Connected to a stranger"); add("You’re connected to a stranger. Say hello! 👋", "sys"); focusTxt(); }
+    else if (m.t === "msg") add(m.x, "them");
+    else if (m.t === "left") { setLive(false); status("off", "Stranger left"); add("The stranger left. Tap Next stranger to continue.", "sys"); }
+    else if (m.t === "sys") add(m.m, "sys");
+    else if (m.t === "err") { show(false); $("err").textContent = m.m; ws.close(); }
+  };
+  ws.onclose = () => { if (!$("chat").hidden) { setLive(false); status("off", "Disconnected"); add("Disconnected. Reload the page to reconnect.", "sys"); } };
+}
+const tx = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+
+$("ok").onchange = () => { $("start").disabled = !$("ok").checked; };
+$("start").onclick = () => { $("err").textContent = ""; show(true); reset("Connecting…"); focusTxt(); open(); };
+$("next").onclick = () => { reset(); tx({ t: "next" }); focusTxt(); };
+$("block").onclick = () => { reset(); tx({ t: "block" }); focusTxt(); };
+$("rep").onclick = () => {
+  if (confirm("Report this person? The last messages will be sent to the moderators.")) { reset(); tx({ t: "report", r: "report" }); }
+  focusTxt();
+};
+$("bar").onsubmit = e => {
+  e.preventDefault();
+  const x = $("txt").value.trim();
+  if (x && live) { tx({ t: "msg", x }); add(x, "me"); $("txt").value = ""; }
+  focusTxt();
+};
+
+// Keep the phone keyboard open: buttons must never steal focus from the text box.
+document.querySelectorAll("#tools button, #send").forEach(b =>
+  ["pointerdown", "mousedown"].forEach(ev => b.addEventListener(ev, e => e.preventDefault())));
+
+// Resize the app to the visible area so the keyboard never covers the chat.
+const vv = window.visualViewport;
+function fit() {
+  document.documentElement.style.setProperty("--vh", (vv ? vv.height : innerHeight) + "px");
+  window.scrollTo(0, 0); $("log").scrollTop = $("log").scrollHeight;
+}
+if (vv) vv.addEventListener("resize", fit);
+addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>
